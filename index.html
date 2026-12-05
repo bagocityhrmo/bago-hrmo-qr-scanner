@@ -2,922 +2,203 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bago City HRMO - QR Scanner</title>
 
-  <title>Bago City HRMO Attendance System</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <style>
-    :root {
-      --green:#167544;
-      --dark:#123b2a;
-      --bg:#f3f6f4;
-      --muted:#64748b;
-    }
-
-    * { box-sizing:border-box; }
+    * { box-sizing: border-box; }
 
     body {
-      margin:0;
-      font-family:Arial,sans-serif;
-      background:var(--bg);
-      color:#17211b;
+      font-family: Arial, sans-serif;
+      background: #f3f5f8;
+      margin: 0;
+      padding: 20px;
+      color: #202b3c;
     }
 
-    header {
-      background:var(--dark);
-      color:white;
-      padding:18px 20px;
+    .container {
+      max-width: 480px;
+      margin: 25px auto;
+      background: white;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.08);
     }
 
-    header h1 {
-      margin:0;
-      font-size:20px;
+    h2 { text-align: center; margin-top: 0; }
+    p { text-align: center; line-height: 1.5; }
+
+    #status {
+      padding: 12px;
+      border-radius: 8px;
+      background: #eef2f7;
+      text-align: center;
+      margin: 18px 0;
+      font-size: 14px;
     }
 
-    header p {
-      margin:6px 0 0;
-      font-size:12px;
-      opacity:.85;
-    }
-
-    main {
-      max-width:720px;
-      margin:20px auto;
-      padding:0 14px 32px;
-    }
-
-    .card {
-      background:white;
-      border-radius:16px;
-      padding:18px;
-      margin-bottom:14px;
-      box-shadow:0 2px 12px #10251a12;
-    }
-
-    .row {
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    .stat {
-      flex:1;
-      min-width:130px;
-      background:#eef7f1;
-      border-radius:12px;
-      padding:14px;
-    }
-
-    .stat strong {
-      display:block;
-      font-size:25px;
-      color:var(--green);
-    }
-
-    .muted {
-      color:var(--muted);
-      font-size:13px;
-    }
+    #reader { width: 100%; }
 
     button {
-      border:0;
-      border-radius:10px;
-      padding:13px 16px;
-      background:var(--green);
-      color:white;
-      font-weight:700;
-      font-size:15px;
-      cursor:pointer;
-    }
-
-    button.secondary {
-      background:#e8eee9;
-      color:#1d3527;
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #174a83;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 12px;
     }
 
     button:disabled {
-      opacity:.55;
-      cursor:not-allowed;
+      opacity: .5;
+      cursor: not-allowed;
     }
 
-    .hidden {
-      display:none !important;
-    }
-
-    .status {
-      padding:12px;
-      border-radius:10px;
-      margin-top:12px;
-      background:#eef2f7;
-      white-space:pre-wrap;
-      overflow-wrap:anywhere;
-    }
-
-    .ok {
-      background:#e8f6ec;
-      color:#14532d;
-    }
-
-    .bad {
-      background:#fff0f0;
-      color:#991b1b;
-    }
-
-    .warn {
-      background:#fff7e6;
-      color:#854d0e;
-    }
-
-    .person {
-      line-height:1.8;
-      margin:14px 0;
-    }
-
-    input {
-      padding:12px;
-      border:1px solid #cbd5d1;
-      border-radius:9px;
-      width:100%;
-      font-size:16px;
-      min-width:0;
-      flex:1;
-    }
-
-    .topline {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    table {
-      width:100%;
-      border-collapse:collapse;
-      font-size:12px;
-    }
-
-    th,td {
-      padding:9px 6px;
-      border-bottom:1px solid #e5e7eb;
-      text-align:left;
-      vertical-align:top;
-    }
-
-    th {
-      color:#52635a;
-    }
-
-    @media(max-width:480px) {
-      .card { padding:15px; }
-      button { font-size:14px; }
-    }
+    .hidden { display: none; }
   </style>
 </head>
 
 <body>
-
-<header>
-  <h1>Official Attendance Scanner</h1>
-  <p>Facilitator-only access · Participant QR verification</p>
-</header>
-
-<main>
-
-  <section id="loading" class="card">
-    Verifying your Google account and facilitator authorization…
-  </section>
-
-  <section id="denied" class="card hidden">
-    <h2>Access denied</h2>
-
-    <p id="deniedText">
-      Your account is not authorized to use this attendance system.
-    </p>
-
-    <p class="muted">
-      Sign in using your authorized Google account.
-      If access should be granted, contact the HRMO administrator.
-    </p>
-  </section>
-
-  <section id="app" class="hidden">
-
-    <!-- DASHBOARD -->
-
-    <div class="card">
-
-      <div class="topline">
-        <div>
-          <strong>Facilitator dashboard</strong>
-          <div class="muted" id="facilitatorEmail"></div>
-          <div class="muted" id="todayDate"></div>
-        </div>
-
-        <button class="secondary"
-          onclick="refreshDashboard()">
-          Refresh
-        </button>
-      </div>
-
-      <div class="row" style="margin-top:16px">
-
-        <div class="stat">
-          <strong id="participantCount">—</strong>
-          <span class="muted">Participants</span>
-        </div>
-
-        <div class="stat">
-          <strong id="presentCount">—</strong>
-          <span class="muted">Recorded today</span>
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- QR SCANNER -->
-
-    <div class="card">
-
-      <h2>Scan participant QR</h2>
-
-      <p class="muted">
-        Open the secure HTTPS scanner to scan the participant's
-        unique ID QR code.
-      </p>
-
-      <button id="startBtn"
-        onclick="startScanner()">
-        Start camera scanner
-      </button>
-
-      <button id="stopBtn"
-        class="secondary hidden"
-        onclick="stopScanner()">
-        Close scanner
-      </button>
-
-      <div class="row" style="margin-top:15px">
-        <input
-          id="manualId"
-          placeholder="Or enter Participant ID manually"
-          autocomplete="off"
-        >
-
-        <button onclick="lookupManual()">
-          Find
-        </button>
-      </div>
-
-      <div id="scanStatus" class="status">
-        Scanner is ready.
-      </div>
-
-    </div>
-
-
-    <!-- PARTICIPANT VERIFICATION -->
-
-    <div id="participantCard" class="card hidden">
-
-      <h2>Verify participant</h2>
-
-      <div class="person">
-
-        <div>
-          <span class="muted">Name</span><br>
-          <strong id="pName"></strong>
-        </div>
-
-        <div>
-          <span class="muted">Office / Designation</span><br>
-          <strong id="pOffice"></strong>
-        </div>
-
-        <div>
-          <span class="muted">Participant ID</span><br>
-          <strong id="pId"></strong>
-        </div>
-
-      </div>
-
-      <button id="confirmBtn"
-        onclick="confirmAttendance()">
-        Confirm attendance
-      </button>
-
-      <button class="secondary"
-        onclick="clearParticipant()">
-        Cancel
-      </button>
-
-      <div id="confirmStatus" class="status hidden"></div>
-
-    </div>
-
-
-    <!-- RECENT ATTENDANCE -->
-
-    <div class="card">
-
-      <div class="topline">
-        <h2 style="font-size:18px">
-          Recent attendance
-        </h2>
-
-        <button class="secondary"
-          onclick="loadRecent()">
-          Reload
-        </button>
-      </div>
-
-      <div style="overflow-x:auto">
-
-        <table>
-          <thead>
-            <tr>
-              <th>Participant</th>
-              <th>Date / Time</th>
-              <th>Facilitator</th>
-            </tr>
-          </thead>
-
-          <tbody id="recentRows">
-            <tr>
-              <td colspan="3" class="muted">
-                Loading…
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-      </div>
-
-    </div>
-
-  </section>
-
-</main>
-
-
-<script>
-
-/* =================================
-   CONFIGURATION
-================================= */
-
-const QR_SCANNER_URL =
-  "https://bagocityhrmo.github.io/bago-hrmo-qr-scanner/";
-
-const QR_SCANNER_ORIGIN =
-  "https://bagocityhrmo.github.io";
-
-
-/* =================================
-   GLOBAL VARIABLES
-================================= */
-
-let currentParticipant = null;
-let lastScanned = "";
-let attendanceSaving = false;
-
-let scannerPopup = null;
-let scannerSessionToken = null;
-
-
-/* =================================
-   AUTHORIZATION
-================================= */
-
-function showDenied(message) {
-
-  document.getElementById("loading")
-    .classList.add("hidden");
-
-  document.getElementById("app")
-    .classList.add("hidden");
-
-  document.getElementById("denied")
-    .classList.remove("hidden");
-
-  document.getElementById("deniedText")
-    .textContent = message ||
-    "Your account is not authorized.";
-
-}
-
-
-function init() {
-
-  google.script.run
-
-    .withSuccessHandler(data => {
-
-      document.getElementById("loading")
-        .classList.add("hidden");
-
-      document.getElementById("app")
-        .classList.remove("hidden");
-
-      document.getElementById("facilitatorEmail")
-        .textContent = data.email;
-
-      document.getElementById("todayDate")
-        .textContent = data.date;
-
-      document.getElementById("participantCount")
-        .textContent = data.participantCount;
-
-      document.getElementById("presentCount")
-        .textContent = data.presentToday;
-
-      loadRecent();
-
-    })
-
-    .withFailureHandler(err => {
-      showDenied(err.message);
-    })
-
-    .getDashboardData();
-
-}
-
-
-/* =================================
-   STATUS MESSAGES
-================================= */
-
-function setStatus(id, message, type) {
-
-  const el = document.getElementById(id);
-
-  el.textContent = message;
-
-  el.className = "status " + (type || "");
-
-}
-
-
-/* =================================
-   EXTERNAL HTTPS QR SCANNER
-================================= */
-
-function startScanner() {
-
-  if (scannerPopup && !scannerPopup.closed) {
-    scannerPopup.focus();
-    return;
-  }
-
-  // Create a cryptographically random session token
-  const randomBytes = new Uint8Array(32);
-
-  crypto.getRandomValues(randomBytes);
-
-  scannerSessionToken = Array.from(randomBytes)
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  // Open the popup synchronously to avoid popup blocking
-  scannerPopup = window.open(
-    "about:blank",
-    "BagoHRMOQRScanner",
-    "popup,width=520,height=760"
-  );
-
-  if (!scannerPopup) {
-
-    scannerSessionToken = null;
-
-    setStatus(
-      "scanStatus",
-      "Scanner popup blocked. Please allow popups for the attendance dashboard.",
-      "bad"
-    );
-
-    return;
-  }
-
-  setStatus(
-    "scanStatus",
-    "Opening secure HTTPS QR scanner...",
-    "ok"
-  );
-
-  document.getElementById("startBtn").disabled = true;
-
-  document.getElementById("stopBtn")
-    .classList.remove("hidden");
-
-  scannerPopup.location.replace(
-    QR_SCANNER_URL + "#token=" +
-    encodeURIComponent(scannerSessionToken)
-  );
-
-}
-
-
-/* =================================
-   CLOSE EXTERNAL SCANNER
-================================= */
-
-function stopScanner() {
-
-  if (scannerPopup && !scannerPopup.closed) {
-    scannerPopup.close();
-  }
-
-  scannerPopup = null;
-  scannerSessionToken = null;
-
-  document.getElementById("startBtn").disabled = false;
-
-  document.getElementById("startBtn")
-    .classList.remove("hidden");
-
-  document.getElementById("stopBtn")
-    .classList.add("hidden");
-
-  setStatus(
-    "scanStatus",
-    "Scanner closed. Ready to scan again."
-  );
-
-}
-
-
-/* =================================
-   RECEIVE SCANNED PARTICIPANT ID
-================================= */
-
-window.addEventListener("message", function(event) {
-
-  // Verify scanner origin
-  if (event.origin !== QR_SCANNER_ORIGIN) return;
-
-  // Verify popup identity
-  if (!scannerPopup || event.source !== scannerPopup) return;
-
-  const data = event.data;
-
-  if (!data || data.type !== "BAGO_HRMO_QR_SCAN") return;
-
-  // Verify session token
-  if (
-    !scannerSessionToken ||
-    data.token !== scannerSessionToken
-  ) {
-
-    setStatus(
-      "scanStatus",
-      "Scanner session verification failed. Please reopen the scanner.",
-      "bad"
-    );
-
-    stopScanner();
-    return;
-  }
-
-  const participantId = String(data.participantId || "").trim();
-
-  if (!/^[A-Za-z0-9_-]{2,50}$/.test(participantId)) {
-
-    setStatus(
-      "scanStatus",
-      "Invalid Participant ID received.",
-      "bad"
-    );
-
-    stopScanner();
-    return;
-  }
-
-  // Invalidate the session token after successful receipt
-  scannerSessionToken = null;
-
-  if (scannerPopup && !scannerPopup.closed) {
-    scannerPopup.close();
-  }
-
-  scannerPopup = null;
-
-  document.getElementById("startBtn").disabled = false;
-
-  document.getElementById("startBtn")
-    .classList.remove("hidden");
-
-  document.getElementById("stopBtn")
-    .classList.add("hidden");
-
-  setStatus(
-    "scanStatus",
-    "QR successfully received. Verifying participant...",
-    "ok"
-  );
-
-  lookupId(participantId);
-
-});
-
-
-/* =================================
-   MANUAL ID ENTRY
-================================= */
-
-function lookupManual() {
-
-  const id = document.getElementById("manualId")
-    .value.trim();
-
-  if (id) {
-    lookupId(id);
-  }
-
-}
-
-
-/* =================================
-   PARTICIPANT LOOKUP
-================================= */
-
-function lookupId(rawValue) {
-
-  const id = String(rawValue || "").trim();
-
-  if (!/^[A-Za-z0-9_-]{2,50}$/.test(id)) {
-
-    setStatus(
-      "scanStatus",
-      "Invalid QR content. Enter a valid Participant ID.",
-      "bad"
-    );
-
-    lastScanned = "";
-
-    return;
-  }
-
-  lastScanned = id;
-
-  setStatus(
-    "scanStatus",
-    "Checking participant..."
-  );
-
-  google.script.run
-
-    .withSuccessHandler(person => {
-
-      currentParticipant = person;
-
-      document.getElementById("pName")
-        .textContent = person.name;
-
-      document.getElementById("pOffice")
-        .textContent = person.office;
-
-      document.getElementById("pId")
-        .textContent = person.id;
-
-      document.getElementById("participantCard")
-        .classList.remove("hidden");
-
-      document.getElementById("confirmStatus")
-        .classList.add("hidden");
-
-      const btn = document.getElementById("confirmBtn");
-
-      btn.disabled = false;
-      btn.textContent = "Confirm attendance";
-
-      setStatus(
-        "scanStatus",
-        "Participant found. Verify the details before confirming.",
-        "ok"
-      );
-
-    })
-
-    .withFailureHandler(err => {
-
-      setStatus(
-        "scanStatus",
-        err.message,
-        "bad"
-      );
-
-      lastScanned = "";
-
-    })
-
-    .lookupParticipant(id);
-
-}
-
-
-/* =================================
-   CONFIRM ATTENDANCE
-================================= */
-
-function confirmAttendance() {
-
-  if (!currentParticipant || attendanceSaving) return;
-
-  attendanceSaving = true;
-
-  const btn = document.getElementById("confirmBtn");
-
-  btn.disabled = true;
-  btn.textContent = "Recording...";
-
-  google.script.run
-
-    .withSuccessHandler(result => {
-
-      attendanceSaving = false;
-
-      setStatus(
-        "confirmStatus",
-        result.message,
-        result.ok ? "ok" : "warn"
-      );
-
-      document.getElementById("confirmStatus")
-        .classList.remove("hidden");
-
-      btn.textContent = result.ok
-        ? "Recorded"
-        : "Already recorded";
-
-      btn.disabled = true;
-
-      refreshDashboard();
-      loadRecent();
-
-      lastScanned = "";
-
-    })
-
-    .withFailureHandler(err => {
-
-      attendanceSaving = false;
-
-      setStatus(
-        "confirmStatus",
-        err.message,
-        "bad"
-      );
-
-      btn.disabled = false;
-      btn.textContent = "Try again";
-
-    })
-
-    .recordAttendance(currentParticipant.id);
-
-}
-
-
-/* =================================
-   CLEAR PARTICIPANT
-================================= */
-
-function clearParticipant() {
-
-  currentParticipant = null;
-
-  document.getElementById("participantCard")
-    .classList.add("hidden");
-
-  document.getElementById("manualId")
-    .value = "";
-
-  document.getElementById("confirmStatus")
-    .classList.add("hidden");
-
-  lastScanned = "";
-
-  setStatus(
-    "scanStatus",
-    "Ready for the next participant."
-  );
-
-}
-
-
-/* =================================
-   DASHBOARD REFRESH
-================================= */
-
-function refreshDashboard() {
-
-  google.script.run
-
-    .withSuccessHandler(data => {
-
-      document.getElementById("presentCount")
-        .textContent = data.presentToday;
-
-      document.getElementById("participantCount")
-        .textContent = data.participantCount;
-
-    })
-
-    .withFailureHandler(err => {
-      showDenied(err.message);
-    })
-
-    .getDashboardData();
-
-}
-
-
-/* =================================
-   RECENT ATTENDANCE
-================================= */
-
-function loadRecent() {
-
-  google.script.run
-
-    .withSuccessHandler(rows => {
-
-      const body = document.getElementById("recentRows");
-
-      body.replaceChildren();
-
-      if (!rows.length) {
-
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-
-        td.colSpan = 3;
-        td.className = "muted";
-        td.textContent = "No attendance records yet.";
-
-        tr.appendChild(td);
-        body.appendChild(tr);
-
+  <div class="container">
+    <h2>Bago City HRMO</h2>
+    <p>Facilitator Attendance QR Scanner</p>
+
+    <div id="status">Checking scanner session...</div>
+
+    <div id="reader"></div>
+
+    <button id="startButton" class="hidden" onclick="startScanner()">
+      Start Camera Scanner
+    </button>
+
+    <button id="againButton" class="hidden" onclick="startScanner()">
+      Scan Another QR Code
+    </button>
+  </div>
+
+  <script>
+    const statusBox = document.getElementById("status");
+    const startButton = document.getElementById("startButton");
+    const againButton = document.getElementById("againButton");
+
+    const sessionToken = new URLSearchParams(
+      window.location.hash.substring(1)
+    ).get("token");
+
+    let scanner = null;
+    let starting = false;
+    let scanning = false;
+
+    function showStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    function initialize() {
+      if (!sessionToken || !/^[a-f0-9]{64}$/i.test(sessionToken)) {
+        showStatus("Invalid scanner session. Please reopen the scanner from the attendance dashboard.");
         return;
       }
 
-      rows.forEach(r => {
+      if (!window.opener || window.opener.closed) {
+        showStatus("Please launch this scanner from the Bago City HRMO attendance dashboard.");
+        return;
+      }
 
-        const tr = document.createElement("tr");
+      if (!window.Html5Qrcode) {
+        showStatus("Scanner library failed to load. Please check your internet connection and reload.");
+        return;
+      }
 
-        [
-          r.name + " (" + r.id + ")",
-          r.timestamp,
-          r.facilitator
-        ].forEach(value => {
+      showStatus("Scanner session ready. Tap the button to activate your camera.");
+      startButton.classList.remove("hidden");
+    }
 
-          const td = document.createElement("td");
+    async function startScanner() {
+      if (starting || scanning) return;
 
-          td.textContent = value;
+      if (!sessionToken || !window.opener || window.opener.closed) {
+        showStatus("Scanner session is no longer valid. Please reopen it from the dashboard.");
+        return;
+      }
 
-          tr.appendChild(td);
+      if (!window.Html5Qrcode) {
+        showStatus("Scanner library is unavailable. Please reload this page.");
+        return;
+      }
 
-        });
+      starting = true;
+      startButton.disabled = true;
+      againButton.classList.add("hidden");
 
-        body.appendChild(tr);
+      try {
+        if (!scanner) {
+          scanner = new Html5Qrcode("reader");
+        }
 
-      });
+        showStatus("Requesting camera access...");
 
-    })
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+          },
+          onScanSuccess,
+          () => {}
+        );
 
-    .withFailureHandler(err => {
+        scanning = true;
+        showStatus("Camera active. Point it at the participant's QR code.");
+      } catch (error) {
+        showStatus("Unable to start camera. Please allow camera permission and try again. " +
+          (error && error.message ? error.message : ""));
+        startButton.disabled = false;
+      } finally {
+        starting = false;
+      }
+    }
 
-      document.getElementById("recentRows")
-        .textContent = err.message;
+    async function onScanSuccess(decodedText) {
+      if (!scanning) return;
 
-    })
+      scanning = false;
+      showStatus("QR code detected. Sending attendance information...");
 
-    .getRecentAttendance();
+      try {
+        await scanner.stop();
 
-}
+        if (!window.opener || window.opener.closed) {
+          showStatus("The attendance dashboard was closed. Please reopen the scanner.");
+          return;
+        }
 
+        window.opener.postMessage({
+          type: "BAGO_HRMO_QR_SCAN",
+          token: sessionToken,
+          participantId: decodedText.trim()
+        }, "*");
 
-/* =================================
-   INITIALIZE
-================================= */
+        showStatus("QR code sent to the attendance dashboard. You may scan another participant.");
+        againButton.classList.remove("hidden");
 
-window.addEventListener("load", init);
+      } catch (error) {
+        showStatus("Could not complete the scan. Please reload the scanner.");
+      }
+    }
 
+    window.addEventListener("beforeunload", () => {
+      if (scanner && scanning) {
+        scanner.stop().catch(() => {});
+      }
+    });
 
-window.addEventListener("pagehide", () => {
-
-  if (scannerPopup && !scannerPopup.closed) {
-    scannerPopup.close();
-  }
-
-});
-
-</script>
-
+    initialize();
+  </script>
 </body>
 </html>
