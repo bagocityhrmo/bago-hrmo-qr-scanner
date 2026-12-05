@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bago City HRMO - QR Scanner</title>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f3f6f4;
+      color: #17211b;
+    }
+
+    .card {
+      max-width: 520px;
+      margin: 30px auto;
+      padding: 22px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px #10251a12;
+      text-align: center;
+    }
+
+    h2 { color: #123b2a; }
+
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+      overflow: hidden;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 14px 20px;
+      background: #167544;
+      color: white;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .5; }
+
+    .status {
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #eef2f7;
+      overflow-wrap: anywhere;
+    }
+
+    .ok { background: #e8f6ec; color: #14532d; }
+    .bad { background: #fff0f0; color: #991b1b; }
+
+    .muted { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <h2>Bago City HRMO</h2>
+  <p>Participant QR Scanner</p>
+
+  <div id="reader"></div>
+
+  <button id="startBtn" onclick="startScanner()">
+    Start Camera
+  </button>
+
+  <div id="status" class="status">
+    Waiting for camera initialization.
+  </div>
+
+  <p class="muted">
+    Scan the participant's official QR code.
+    The ID will be sent to the attendance dashboard.
+  </p>
+
+</div>
+
+<script>
+
+  const DASHBOARD_ORIGIN = "https://script.google.com";
+
+  let scanner = null;
+  let starting = false;
+  let scanned = false;
+
+  const params = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
+
+  const sessionToken = params.get("token");
+
+  function status(message, type) {
+    const el = document.getElementById("status");
+    el.textContent = message;
+    el.className = "status " + (type || "");
+  }
+
+  async function startScanner() {
+
+    if (starting || scanner) return;
+
+    if (!sessionToken || !window.opener || window.opener.closed) {
+      status(
+        "Invalid scanner session. Please reopen the scanner from the attendance dashboard.",
+        "bad"
+      );
+      return;
+    }
+
+    if (!window.Html5Qrcode) {
+      status("Unable to load QR scanner library. Check your internet connection.", "bad");
+      return;
+    }
+
+    starting = true;
+
+    const btn = document.getElementById("startBtn");
+    btn.disabled = true;
+
+    status("Requesting camera access...");
+
+    scanner = new Html5Qrcode("reader");
+
+    try {
+
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 240, height: 240 }
+        },
+        async decodedText => {
+
+          if (scanned) return;
+
+          const id = String(decodedText || "").trim();
+
+          if (!/^[A-Za-z0-9_-]{2,50}$/.test(id)) {
+            status("Invalid QR code. Please scan an official Participant ID QR code.", "bad");
+            return;
+          }
+
+          scanned = true;
+
+          status("QR detected! Sending Participant ID...", "ok");
+
+          try {
+
+            await scanner.stop();
+            await scanner.clear();
+            scanner = null;
+
+            window.opener.postMessage({
+              type: "BAGO_HRMO_QR_SCAN",
+              token: sessionToken,
+              participantId: id
+            }, "*");
+
+            status(
+              "Participant ID sent successfully. Returning to attendance dashboard...",
+              "ok"
+            );
+
+            setTimeout(() => window.close(), 700);
+
+          } catch (err) {
+
+            scanned = false;
+
+            status(
+              "Unable to send the scanned ID. Please reopen the scanner.",
+              "bad"
+            );
+
+          }
+
+        },
+        () => {}
+
+      );
+
+      status("Camera active. Position the QR code inside the scanning box.", "ok");
+
+    } catch (err) {
+
+      scanner = null;
+
+      status(
+        "Unable to start camera. Please allow camera permission and ensure you are using HTTPS. " + (err.message || ""),
+        "bad"
+      );
+
+      btn.disabled = false;
+
+    } finally {
+
+      starting = false;
+
+    }
+
+  }
+
+  window.addEventListener("pagehide", () => {
+    if (scanner) {
+      scanner.stop().catch(() => {});
+    }
+  });
+
+</script>
+
+</body>
+</html>
